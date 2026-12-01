@@ -10,4 +10,4 @@
 - [ ] Owner scans printed/poster QR with an actual phone camera.
 
 Public app: https://conference-attendance-pilot.streamlit.app/
-No client data or derived client results are included. No secrets are stored in this repository.
+Data: 8 simulated rows plus the team's aggregate city-level model export (no member records). No secrets are stored in this repository.

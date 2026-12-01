@@ -1,41 +1,51 @@
-# Conference Attendance Pilot
+# LASA Host-City Agent (Conference Attendance Pilot)
 
-Anonymous Streamlit + Gemini function-calling demonstration. All eight congress records are invented fixtures. This app contains no client workbook, real registrations, evaluation aggregates, local Codex trace or member-upload feature. The local Codex recording and real-data evaluation are separate deliverables.
+Team 24 · Intro to AI · Fall 2026. Public app: https://conference-attendance-pilot.streamlit.app/
 
-## Run locally
+A Streamlit page where a Gemini agent works in visible steps:
+
+1. **Ask**: the user asks a planning question.
+2. **Plan**: Gemini calls `make_plan`; the page shows the plan as a checklist.
+3. **Act**: Gemini calls one tool, with a one-line *reason*. The app runs it and shows the result as a step card (chart, metric or warning).
+4. **Observe and repeat**: Gemini reads the result and picks the next tool. The checklist ticks; unplanned calls appear as "Adapted".
+5. **Answer**: a grounded answer ending with the evidence used, plus a chart of the forecasts gathered.
+
+## Tools (tools.py)
+
+Built from the team repo https://github.com/ywang0408/LASA.
+
+| Tool | Source | What it does |
+| --- | --- | --- |
+| `make_plan` | agent.py | Records the plan the UI renders |
+| `validate_data` | simulated file | Checks the 8-row fixture against its rules |
+| `list_candidate_cities` | both | Scope candidates, forecast cities, hubs |
+| `lookup_historical_attendance` | simulated file | Past paid registrations by city/year |
+| `estimate_travel_cost` | coordinates | Distance from New York, Mexico City, São Paulo, Madrid × USD/km |
+| `flag_confidence` | simulated file | Flags a city with no comparable host |
+| `estimate_attendance` | simulated file | Baseline; withheld for unseen hosts while guardrails are on |
+| `get_model_forecast` | `data/city_comparison.json` | Team logistic-regression and random-forest forecasts at $0.05–$0.25/km |
+| `compare_cities` | all | Side-by-side table, no predictive rank |
+| `answer_decision_question` | — | Refuses profit / financial-success questions while guardrails are on |
+
+Guardrails are server-side; the model cannot change them. Loop limits: 14 Gemini rounds, 16 tool calls, 100 s per question.
+
+## Data
+
+- `data/simulated_congresses.csv` is synthetic (see `data/SIMULATION.md`). It is not LASA's history.
+- `data/city_comparison.json` is the team's published city-level model export. It holds aggregate forecasts only, no member records. It is scenario output, not a validated ranking.
+
+## Run and test
 
 ```sh
-python3 -m venv .venv
-source .venv/bin/activate
 python -m pip install -r requirements.txt
 streamlit run app.py
-```
-
-Without model credentials, Explore tools works and Live agent stays disabled.
-
-## Server configuration
-
-Configure both GEMINI_API_KEY and GEMINI_MODEL in Streamlit Community Cloud Secrets. Choose a function-calling model currently available to the owner's account. No model name, free tier or quota is assumed. Confirm provider settings and run the acceptance checks before describing the live agent as verified. Never paste a key into chat or commit a filled Secrets file.
-
-Prompts and synthetic tool outputs go to Gemini. Conversation history stays in the Streamlit session's server memory and can be cleared. The app writes no conversation log to disk. Hosting and model providers may retain their own service logs under their policies. Users should keep personal/client information out of prompts.
-
-## Deployment
-
-Use a separate repository containing ONLY the reviewed source listed in DEPLOYMENT_MANIFEST.json. Entry point: app.py. Public app title: Conference Attendance Pilot. Published source: https://github.com/yanglin4ni/conference-attendance-pilot. Public app: https://conference-attendance-pilot.streamlit.app/. Never copy the surrounding project folder into it.
-
-## Verification
-
-```sh
 python -m unittest discover -s tests -v
 ```
 
-Automated tests use mocked Gemini responses and do not prove live access. Live acceptance: Rome/Berlin comparison, Barcelona/Lima evidence, Atlantis missing evidence, profit refusal, changed travel rate, guardrails on/off, trace download, failure states, fresh-browser and phone/QR checks.
+Configure `GEMINI_API_KEY` and `GEMINI_MODEL` (a function-calling model, e.g. the one tested before) in Streamlit Secrets. Without them, Replay and Explore tools still work.
 
-## Live verification (30 November 2026)
+## Demo-day fallback
 
-The hosted Gemini agent completed six requests with nine tool calls: supported/unseen city comparison, financial-scope refusal, unknown-city handling, a changed travel rate, guards-off fallback, and guards restored. One invalid single-city compare_cities call was blocked by validation; the agent recovered with the appropriate single-city tools. A separate unsigned-in browser also completed a Barcelona/Lima request with an actual compare_cities call. The tested model was gemini-3.5-flash-lite. These checks establish demo behavior, not forecasting accuracy or guaranteed future quota/availability.
+After a good live run, click **Download this session’s trace** and commit it as `data/sample_trace.json`. **Replay a saved run** then plays it back step by step, labeled RECORDED, if the network or quota fails.
 
-The local Codex recording remains a separate demonstration. Client-data models and outcomes are not served by this website. A real phone-camera QR check remains a final owner check.
-
-### Current-turn language and automatic charts
-The assistant chooses its response language from the current original request, including an explicit output-language instruction, while retaining history for follow-up context. The travel default is passed separately from user text. City comparisons automatically display separate bar charts for available attendance baselines and travel-cost scenarios, using actual tool outputs in input order. A metric needs at least two available values to chart; withheld values remain unavailable, never zero. These synthetic charts are not validated forecasts or city rankings.
+Prompts and tool outputs go to Gemini. Keep personal information out of prompts.

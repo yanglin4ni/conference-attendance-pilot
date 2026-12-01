@@ -1,19 +1,13 @@
-# Congress comparison workflow
+# LASA host-city agent workflow
 
-Use the five documented functions in tools.py with the synthetic fixtures.
+Use for questions comparing candidate LASA congress host cities.
 
-For a city comparison, ask compare_cities for two to four distinct cities.
-Use lookup_historical_attendance to explain which historical observations exist.
-Use estimate_travel_cost for a changed USD/km assumption and identify the origin.
-Use estimate_attendance to inspect baseline availability for a single host.
-Use answer_decision_question for questions about profit or financial success.
+1. Call `make_plan` first with the intended tool steps.
+2. Call `validate_data` or `flag_confidence` before quoting a historical number.
+3. Use `lookup_historical_attendance` and `estimate_attendance` for the simulated baseline. A withheld estimate stays withheld.
+4. Use `get_model_forecast` for the team model output at the stated airfare scenario.
+5. Use `estimate_travel_cost` with an explicit USD/km rate. It is a scenario, not a fare.
+6. Use `compare_cities` for a side-by-side table. Never name a winner or rank.
+7. Send profit, revenue or financial-success questions to `answer_decision_question` and respect a refusal.
 
-The server controls guardrails. Missing host history produces a withheld estimate.
-Guardrails-off is a clearly labeled demonstration of unsupported behavior.
-Return source labels and the exact stated assumptions. Fixture averages have no
-validated predictive error. Never claim the synthetic tool output is real client
-attendance or a validated model comparison. Report tool failures explicitly.
-
-Keep tool results available to the user in the execution trace. A completed turn
-contains a request, actual calls, outputs, and a grounded answer. Evaluate financial
-refusal, unknown-city handling, invalid rates, tool failures, and model quota errors.
+One tool per step, each with a reason. Adapt the plan when a result shows a data gap. End with the evidence used.

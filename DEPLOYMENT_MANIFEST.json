@@ -1,22 +1,22 @@
 {
   "package": "Conference Attendance Pilot",
-  "data": "8 synthetic fixtures only; no client files or derived evaluation results",
+  "data": "8 simulated congress rows plus the team's aggregate city-level model export; no member records",
   "not_deployed": false,
   "files": [
     {
       "path": "app.py",
-      "bytes": 10854,
-      "sha256": "1c18e47dd64ae89c8c1cab88a936817f926def3c435ec7b816e95e265d2cd9cf"
+      "bytes": 22354,
+      "sha256": "c1fe299750014a35aaebbdf7bc5e45eb93422f8728ba431f7fecb27f3bed2073"
     },
     {
       "path": "agent.py",
-      "bytes": 8391,
-      "sha256": "311cda0429102f73c369fc3abc1bc594e552f8b91e59a36543a0c15ef789b020"
+      "bytes": 10057,
+      "sha256": "326cb3be161d5f82befbb8d047804857006e45e341b71c8d2781eff88e5f84a6"
     },
     {
       "path": "tools.py",
-      "bytes": 9115,
-      "sha256": "d6d18efbdbce5444bab698f2c6a051bd040a1039b05cbbaa41f4380cca25e824"
+      "bytes": 18199,
+      "sha256": "061cc2acb0458192bea2b52bacd88390d440d2bd6dbe16073fa5c21b5bbf3be7"
     },
     {
       "path": "requirements.txt",
@@ -35,23 +35,38 @@
     },
     {
       "path": "tests/test_app.py",
-      "bytes": 6657,
-      "sha256": "2e583102ae6b1d135208f59ab1f7cb8b5cb7c1c0f2546b90f879776a7934cd88"
+      "bytes": 9541,
+      "sha256": "7771130a39ef76eb58026b70e6785c5d6cd9359107c9be6b2db7d85aed22843e"
     },
     {
       "path": "skill/skill.md",
-      "bytes": 1150,
-      "sha256": "a2eb461c8ca4dc83a99a2489188434ced7ad4e1c92aa74799c68c0f16ece359d"
+      "bytes": 842,
+      "sha256": "7539db75ec4ae89ab40f0f77ad501e7d61fd30969e2155b0dce16c5179b3bb03"
     },
     {
       "path": "README.md",
-      "bytes": 3462,
-      "sha256": "495fd77f69944199c5b3254ad4c3a5ccac5ed4b5ae2e87e1186f119dbf161dfa"
+      "bytes": 2809,
+      "sha256": "d34f31e37ce237c02e776ea133a2ee777f019be6b38e734871ef3d05bee1f702"
     },
     {
       "path": "DEPLOYMENT_CHECKLIST.md",
-      "bytes": 731,
-      "sha256": "5324e8a642dc185d0891fc1c1c70f26539aea8d15c89a55d3c5e7023f04709ab"
+      "bytes": 770,
+      "sha256": "4e5eaf01df07d25c4b9b1541aa8077ca8165fc5b3fc9f4a90fa222541b4008d7"
+    },
+    {
+      "path": "data/simulated_congresses.csv",
+      "bytes": 461,
+      "sha256": "8fb4cc7b04e1bdfec7a5087e9564555ef4909b83884f35db6bc428373f54e955"
+    },
+    {
+      "path": "data/SIMULATION.md",
+      "bytes": 1358,
+      "sha256": "d389958aa11f2dc7f1f554cdafdb5a79d046f16776b5cd8d06223e5b415e62d8"
+    },
+    {
+      "path": "data/city_comparison.json",
+      "bytes": 93410,
+      "sha256": "ca42513a5e8fe326f00774abcb4f63dc0c7cd2159139256f36992e80b336b2e0"
     }
   ],
   "repository": "https://github.com/yanglin4ni/conference-attendance-pilot",
