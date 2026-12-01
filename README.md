@@ -21,7 +21,7 @@ Prompts and synthetic tool outputs go to Gemini. Conversation history stays in t
 
 ## Deployment
 
-Use a separate repository containing ONLY the reviewed source listed in DEPLOYMENT_MANIFEST.json. Entry point: app.py. Public app title: Conference Attendance Pilot. This local package is not a published repository. Review its exact contents before an upload. Never copy the surrounding project folder into it.
+Use a separate repository containing ONLY the reviewed source listed in DEPLOYMENT_MANIFEST.json. Entry point: app.py. Public app title: Conference Attendance Pilot. Published source: https://github.com/yanglin4ni/conference-attendance-pilot. Public app: https://conference-attendance-pilot.streamlit.app/. Never copy the surrounding project folder into it.
 
 ## Verification
 
@@ -30,3 +30,9 @@ python -m unittest discover -s tests -v
 ```
 
 Automated tests use mocked Gemini responses and do not prove live access. Live acceptance: Rome/Berlin comparison, Barcelona/Lima evidence, Atlantis missing evidence, profit refusal, changed travel rate, guardrails on/off, trace download, failure states, fresh-browser and phone/QR checks.
+
+## Live verification (30 November 2026)
+
+The hosted Gemini agent completed six requests with nine tool calls: supported/unseen city comparison, financial-scope refusal, unknown-city handling, a changed travel rate, guards-off fallback, and guards restored. One invalid single-city compare_cities call was blocked by validation; the agent recovered with the appropriate single-city tools. A separate unsigned-in browser also completed a Barcelona/Lima request with an actual compare_cities call. The tested model was gemini-3.5-flash-lite. These checks establish demo behavior, not forecasting accuracy or guaranteed future quota/availability.
+
+The local Codex recording remains a separate demonstration. Client-data models and outcomes are not served by this website. A real phone-camera QR check remains a final owner check.

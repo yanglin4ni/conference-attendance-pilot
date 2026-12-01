@@ -1,7 +1,7 @@
 {
   "package": "Conference Attendance Pilot",
   "data": "8 synthetic fixtures only; no client files or derived evaluation results",
-  "not_deployed": true,
+  "not_deployed": false,
   "files": [
     {
       "path": "app.py",
@@ -45,13 +45,15 @@
     },
     {
       "path": "README.md",
-      "bytes": 1972,
-      "sha256": "a6f88c0e60acc086460d7a49e8486a24c042297b1f77b3611b822b3e966b6634"
+      "bytes": 2846,
+      "sha256": "4d3d4a368b3a8bc4c22ba3b39ce72fb0521232602074cb7b063fdb2d10995b47"
     },
     {
       "path": "DEPLOYMENT_CHECKLIST.md",
-      "bytes": 857,
-      "sha256": "e840840a3c87066fc31d5321897f71fe0cca25a4e73c8410c69dcdf0d8cfae6a"
+      "bytes": 731,
+      "sha256": "5324e8a642dc185d0891fc1c1c70f26539aea8d15c89a55d3c5e7023f04709ab"
     }
-  ]
+  ],
+  "repository": "https://github.com/yanglin4ni/conference-attendance-pilot",
+  "website": "https://conference-attendance-pilot.streamlit.app/"
 }

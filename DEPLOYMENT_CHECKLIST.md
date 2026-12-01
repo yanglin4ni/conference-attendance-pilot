@@ -1,14 +1,13 @@
 # Deployment checklist
 
-- [ ] Owner reviews DEPLOYMENT_MANIFEST.json and source-only ZIP.
-- [ ] Owner authorizes upload of this synthetic-only code package to a separate GitHub repository.
-- [ ] Owner signs in to Streamlit Community Cloud and connects the chosen GitHub repository.
-- [ ] Set app.py entry point and anonymous app name.
-- [ ] Owner configures GEMINI_API_KEY and GEMINI_MODEL in server-side Secrets.
-- [ ] Live Gemini tool-call loop succeeds; record model and date without any key.
-- [ ] Compare Rome/Berlin, Barcelona/Lima, unknown city, and financial scope refusal.
-- [ ] Check travel-rate changes and labeled guardrails-on/off behavior.
-- [ ] Test public URL without owner login and on a phone.
-- [ ] Generate QR for exact tested URL, scan it, then replace poster review-status text.
+- [x] Reviewed synthetic-only source published to separate repository.
+- [x] Streamlit app deployed from main/app.py.
+- [x] Owner configured model/key in server-side Secrets.
+- [x] Actual Gemini function calling completed and trace downloaded.
+- [x] Supported/unseen cities, financial refusal, Atlantis, changed rate, guards off/on checked.
+- [x] Public live agent completed a request without owner sign-in.
+- [x] Website QR generated for the stable URL and independently decoded.
+- [ ] Owner scans printed/poster QR with an actual phone camera.
 
-No deployed URL or live Gemini success is claimed yet.
+Public app: https://conference-attendance-pilot.streamlit.app/
+No client data or derived client results are included. No secrets are stored in this repository.
