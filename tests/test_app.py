@@ -117,6 +117,21 @@ class AgentLoopTests(unittest.TestCase):
         self.assertEqual(seen[2][3]["parts"][0]["thoughtSignature"], "sig")
         self.assertEqual(seen[2][4]["parts"][0]["functionResponse"]["response"]["flag"], "no_comparable_host")
 
+    def test_tool_before_plan_is_sent_back_once(self):
+        fake, seen = scripted(
+            call("flag_confidence", city="Berlin", reason="jump"),
+            call("make_plan", goal="g", steps=[{"tool": "flag_confidence", "purpose": "p"}]),
+            call("flag_confidence", city="Berlin", reason="now"),
+            {"role": "model", "parts": [{"text": "done"}]})
+        result = run_agent("Berlin?", "k", "gemini-test", request_fn=fake)
+        self.assertEqual([e["kind"] for e in result["events"]], ["note", "plan", "tool"])
+        rejected = seen[1][2]["parts"][0]["functionResponse"]["response"]
+        self.assertIn("make_plan", rejected["error"])
+
+    def test_greeting_needs_no_plan(self):
+        fake, _ = scripted({"role": "model", "parts": [{"text": "Hi! Ask me about host cities."}]})
+        self.assertEqual(run_agent("hi", "k", "gemini-test", request_fn=fake)["events"], [])
+
     def test_language_policy_follows_current_request(self):
         response = Mock(ok=True)
         response.json.return_value = {"candidates": [{"content": {"role": "model", "parts": [{"text": "OK"}]}}]}

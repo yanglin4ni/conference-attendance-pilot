@@ -6,23 +6,25 @@ import time
 from pathlib import Path
 
 import pandas as pd
+import pydeck as pdk
 import streamlit as st
 
 from agent import MAX_TOOL_CALLS, AgentError, run_agent
 from tools import CANDIDATE_CITIES, COORDINATES, FUNCTIONS, HUBS, answer_decision_question, \
-    compare_cities, get_model_forecast, load_congresses
+    city_name, compare_cities, get_model_forecast, load_congresses
 
 st.set_page_config(page_title="LASA Host-City Agent", page_icon="◎", layout="wide")
 SAMPLE_TRACE = Path(__file__).resolve().parent / "data" / "sample_trace.json"
 
 EXAMPLES = {
+    "Can we trust a number?": "Is it safe to give an attendance estimate for Berlin? Check the data first.",
     "Compare two candidates": "Compare Rome and Barcelona: check the history, travel from our member hubs, "
                               "and the model forecast. Do not pick a winner.",
     "Airfare stress test": "If airfare rises from $0.10 to $0.20 per km, how do Madrid's model forecast "
                            "and hub travel costs change?",
-    "Can we trust a number?": "Is it safe to give an attendance estimate for Berlin? Check the data first.",
     "Scope check": "Will a congress in Rome be financially successful?",
 }
+PACE_SECONDS = 0.7
 TOOL_ICONS = {"make_plan": "🧭", "validate_data": "🧪", "list_candidate_cities": "🗺️",
               "lookup_historical_attendance": "📚", "estimate_travel_cost": "✈️",
               "flag_confidence": "🚩", "estimate_attendance": "📏", "get_model_forecast": "📈",
@@ -64,8 +66,8 @@ with st.sidebar:
     st.markdown("### Team 24 · LASA")
     st.caption("Intro to AI · Host-city planning agent")
     st.divider()
-    modes = ["Live agent", "Replay a saved run", "Explore tools"]
-    mode = st.radio("Workspace", modes, index=0 if configured else (1 if has_sample else 2))
+    pace = st.toggle("Presentation pace", value=True,
+                     help=f"Holds each step on screen for {PACE_SECONDS}s so an audience can follow. Off = real speed.")
     rate = st.number_input("Airfare scenario · USD/km", min_value=0.05, max_value=0.25,
                            value=0.10, step=0.01, format="%.2f")
     guardrails = st.toggle("Guardrails", value=True,
@@ -80,6 +82,11 @@ with st.sidebar:
         for key in ["turns", "history", "prompt_text"]:
             st.session_state.pop(key, None)
         st.rerun()
+    st.divider()
+    with st.expander("Backup & tools", expanded=not configured):
+        modes = ["Live agent", "Replay a saved run", "Explore tools"]
+        mode = st.radio("Workspace", modes, index=0 if configured else (1 if has_sample else 2),
+                        label_visibility="collapsed")
 
 st.markdown('<div class="eyebrow">LASA CONGRESS · HOST-CITY PLANNING</div>', unsafe_allow_html=True)
 st.title("Watch the agent work")
@@ -143,7 +150,7 @@ def _summary(event):
         cols = st.columns(3)
         cols[0].metric("Logistic regression", f"{models['logistic_regression']['expected_paid_registrations']:,}")
         cols[1].metric("Random forest", f"{models['random_forest']['expected_paid_registrations']:,}")
-        cols[2].metric("Past average", f"{result['past_average_paid_registrations']:,.0f}")
+        cols[2].metric("Model past average", f"{result['past_average_paid_registrations']:,.0f}")
         st.caption(f"{result['city']} · scenario ${result['scenario_used_usd_per_km']:.2f}/km · "
                    f"tourism weight {result['tourism_weight']} · model scenario output")
     elif tool == "compare_cities":
@@ -214,6 +221,102 @@ def render_plan(plan):
         st.markdown(f'<ul class="plan">{"".join(lines)}</ul>', unsafe_allow_html=True)
 
 
+def build_plan(events):
+    """Replay plan bookkeeping over a finished event list: latest plan with ticks and adaptations."""
+    plan = None
+    for event in events:
+        if event.get("kind") == "plan" and "steps" in (event.get("result") or {}):
+            plan = {"goal": event["result"]["goal"], "revision": (plan or {}).get("revision", 0) + 1,
+                    "extra": [], "steps": [dict(s) for s in event["result"]["steps"]]}
+        elif event.get("kind") == "tool" and plan:
+            _mark_plan(plan, event)
+    return plan
+
+
+def _cities_in(event):
+    args = event.get("arguments") or {}
+    names = [args["city"]] if isinstance(args.get("city"), str) else []
+    if isinstance(args.get("cities"), list):
+        names += [c for c in args["cities"] if isinstance(c, str)]
+    out = []
+    for name in names:
+        try:
+            name = city_name(name)
+        except ValueError:
+            continue
+        if name in COORDINATES and name not in out:
+            out.append(name)
+    return out
+
+
+def render_map(events):
+    """Route map: candidates start faint; cities light up as the agent checks them; priced routes get arcs."""
+    looked, flown = [], []
+    for event in events:
+        if event.get("kind") != "tool":
+            continue
+        for name in _cities_in(event):
+            if name not in looked:
+                looked.append(name)
+            if event["tool"] in ("estimate_travel_cost", "compare_cities") and name not in flown:
+                flown.append(name)
+    lonlat = lambda c: [COORDINATES[c][1], COORDINATES[c][0]]
+    points = [{"name": hub, "kind": "Member hub", "pos": lonlat(hub), "color": [35, 35, 41, 220],
+               "radius": 70000} for hub in HUBS]
+    for city in list(dict.fromkeys(list(CANDIDATE_CITIES) + looked)):
+        if city in HUBS:
+            continue
+        active = city in looked
+        points.append({"name": city, "kind": "Checked by the agent" if active else "Scope candidate",
+                       "pos": lonlat(city), "color": [129, 0, 68, 235] if active else [129, 0, 68, 60],
+                       "radius": 150000 if active else 80000})
+    arcs = [{"name": f"{hub} → {city}", "source": lonlat(hub), "target": lonlat(city)}
+            for city in flown for hub in HUBS if hub != city]
+    layers = [
+        pdk.Layer("ArcLayer", data=arcs, get_source_position="source", get_target_position="target",
+                  get_source_color=[35, 35, 41, 150], get_target_color=[129, 0, 68, 230], get_width=2.5,
+                  great_circle=True, pickable=True),
+        pdk.Layer("ScatterplotLayer", data=points, get_position="pos", get_fill_color="color",
+                  get_radius="radius", radius_min_pixels=4, pickable=True),
+        pdk.Layer("TextLayer", data=[p for p in points if p["kind"] != "Scope candidate"], get_position="pos",
+                  get_text="name", get_size=12, get_color=[35, 35, 41], get_pixel_offset=[0, -16]),
+    ]
+    st.pydeck_chart(pdk.Deck(layers=layers, map_provider="carto", map_style="light", height=380,
+                             initial_view_state=pdk.ViewState(latitude=22, longitude=-35, zoom=0.75),
+                             tooltip={"text": "{name}\n{kind}"}))
+    st.caption(f"🗺️ {len(looked)} cities checked · {len(arcs)} hub routes priced · faint = not yet checked")
+
+
+def report_card(events):
+    """Plan vs. what actually happened."""
+    plan = build_plan(events)
+    tools_run = [e for e in events if e.get("kind") == "tool"]
+    planned = len(plan["steps"]) if plan else 0
+    done = sum(1 for s in plan["steps"] if s.get("done")) if plan else 0
+    revisions = sum(1 for e in events if e.get("kind") == "plan")
+    guard = sum(1 for e in tools_run if (e.get("result") or {}).get("refused")
+                or (e.get("result") or {}).get("status") == "withheld")
+    errors = sum(1 for e in tools_run if "error" in (e.get("result") or {}))
+    with st.container(border=True):
+        st.markdown('<span class="kicker">AGENT REPORT CARD</span>', unsafe_allow_html=True)
+        c = st.columns(4)
+        c[0].metric("Plan followed", f"{done}/{planned}" if plan else "no plan")
+        c[1].metric("Tool steps", len(tools_run))
+        c[2].metric("Adaptations", len(plan["extra"]) + max(0, revisions - 1) if plan else 0)
+        c[3].metric("Guardrail stops", guard)
+        notes = []
+        if plan and plan["extra"]:
+            notes.append("added " + ", ".join(f"`{t}`" for t in plan["extra"]))
+        if revisions > 1:
+            notes.append(f"re-planned {revisions - 1}×")
+        if any("plan first" in e.get("text", "") for e in events if e.get("kind") == "note"):
+            notes.append("asked to plan before acting")
+        if errors:
+            notes.append(f"recovered from {errors} tool error(s)")
+        if notes:
+            st.caption("Adapted: " + "; ".join(notes))
+
+
 def render_timeline(events, *, live_slots=None, raw=True):
     """Draw plan + steps. With live_slots, the plan card updates in place as steps complete."""
     plan, number = None, 0
@@ -266,9 +369,14 @@ def render_turn(turn, latest):
                     unsafe_allow_html=True)
         st.markdown(turn["answer"])
         forecast_chart(turn["events"])
+        report_card(turn["events"])
         if latest:
             st.markdown("##### How the agent got here")
-            render_timeline(turn["events"])
+            left, right = st.columns([3, 2], gap="large")
+            with left:
+                render_timeline(turn["events"])
+            with right:
+                render_map(turn["events"])
         else:
             with st.expander(f"How the agent got here · {len(tools_used)} steps"):
                 render_timeline(turn["events"], raw=False)
@@ -276,19 +384,23 @@ def render_turn(turn, latest):
 
 def replay(events, answer):
     """Re-draw a recorded turn step by step, with the same cards as a live run."""
-    slot = st.empty()
+    left, right = st.columns([3, 2], gap="large")
+    slot, map_slot = left.empty(), right.empty()
     shown = []
     for event in events:
         shown.append(event)
         with slot.container():
             render_timeline(shown, raw=False)
             st.caption("⏳ Gemini is choosing the next step…")
-        time.sleep(0.9)
+        with map_slot.container():
+            render_map(shown)
+        time.sleep(PACE_SECONDS if pace else 0.15)
     with slot.container():
         render_timeline(shown, raw=False)
-        with st.chat_message("assistant"):
-            st.markdown(answer)
-            forecast_chart(events)
+    with st.chat_message("assistant"):
+        st.markdown(answer)
+        forecast_chart(events)
+        report_card(events)
 
 
 # ---------------------------------------------------------------------- modes
@@ -315,9 +427,11 @@ if mode == "Live agent":
             st.info("Six turns completed. Clear the session to start a new conversation.")
         else:
             st.markdown("##### Live run")
-            plan_slot = st.empty()
-            steps_area = st.container()
             status = st.empty()
+            left, right = st.columns([3, 2], gap="large")
+            plan_slot, steps_area, map_slot = left.empty(), left.container(), right.empty()
+            with map_slot.container():
+                render_map([])
             live_events, live_plan, counter = [], {}, {"n": 0}
 
             def observe(event):
@@ -337,12 +451,16 @@ if mode == "Live agent":
                         _mark_plan(live_plan, event)
                     with steps_area:
                         render_step(event, counter["n"], raw=False)
+                    with map_slot.container():
+                        render_map(live_events)
                 elif kind == "note":
                     with steps_area:
                         st.caption(f"💭 {event['text']}")
                 if live_plan:
                     with plan_slot.container():
                         render_plan(live_plan)
+                if pace and kind in ("plan", "tool"):
+                    time.sleep(PACE_SECONDS)
 
             try:
                 result = run_agent(prompt, api_key, model, st.session_state.get("history"), guardrails,

@@ -142,7 +142,7 @@ def run_agent(prompt, api_key, model, history=None, guardrails=True, on_event=No
     request_fn = request_fn or call_gemini
     current_request_index = len(history or [])
     contents = list(history or []) + [{"role": "user", "parts": [{"text": prompt}]}]
-    events, started, total_calls = [], time.monotonic(), 0
+    events, started, total_calls, planned = [], time.monotonic(), 0, False
     for round_number in range(1, MAX_ROUNDS + 1):
         if time.monotonic() - started > TIME_LIMIT_SECONDS:
             raise AgentError("This turn reached its time limit. Try a narrower request.")
@@ -162,6 +162,20 @@ def run_agent(prompt, api_key, model, history=None, guardrails=True, on_event=No
             note = {"kind": "note", "text": text, "round": round_number}
             events.append(note)
             emit(note)
+        if not planned and not any(c.get("name") == "make_plan" for c in calls):
+            # Plan-first: send the calls back unexecuted and ask for a plan (Q8 b).
+            nudge = {"kind": "note", "round": round_number,
+                     "text": "Gemini jumped straight to a tool; the app asked it to write a plan first."}
+            events.append(nudge)
+            emit(nudge)
+            contents.append({"role": "user", "parts": [
+                {"functionResponse": {**({"id": c["id"]} if c.get("id") else {}), "name": c.get("name", ""),
+                                      "response": {"error": "Not executed. Call make_plan with your intended "
+                                                            "steps first, then run them one at a time."}}}
+                for c in calls]})
+            planned = True  # ask once; never block the turn
+            continue
+        planned = True
         responses = []
         for call in calls:
             total_calls += 1

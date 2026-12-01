@@ -8,7 +8,11 @@ A Streamlit page where a Gemini agent works in visible steps:
 2. **Plan**: Gemini calls `make_plan`; the page shows the plan as a checklist.
 3. **Act**: Gemini calls one tool, with a one-line *reason*. The app runs it and shows the result as a step card (chart, metric or warning).
 4. **Observe and repeat**: Gemini reads the result and picks the next tool. The checklist ticks; unplanned calls appear as "Adapted".
-5. **Answer**: a grounded answer ending with the evidence used, plus a chart of the forecasts gathered.
+5. **Answer**: a grounded answer ending with the evidence used, plus a chart of the forecasts gathered and an **agent report card** (plan followed x/y, tool steps, adaptations, guardrail stops).
+
+While it runs, a **route map** sits beside the steps: scope candidates start faint, each city lights up when the agent checks it, and priced routes draw arcs from the four member hubs.
+
+If Gemini calls a tool before planning, the app sends that call back unexecuted and asks for a plan first (once per question). Greetings need no plan. **Presentation pace** (sidebar, on by default) holds each step for 0.7 s so an audience can follow; turn it off for real speed. Replay and Explore tools live under **Backup & tools** in the sidebar.
 
 ## Tools (tools.py)
 
