@@ -1,0 +1,32 @@
+# Conference Attendance Pilot
+
+Anonymous Streamlit + Gemini function-calling demonstration. All eight congress records are invented fixtures. This app contains no client workbook, real registrations, evaluation aggregates, local Codex trace or member-upload feature. The local Codex recording and real-data evaluation are separate deliverables.
+
+## Run locally
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+streamlit run app.py
+```
+
+Without model credentials, Explore tools works and Live agent stays disabled.
+
+## Server configuration
+
+Configure both GEMINI_API_KEY and GEMINI_MODEL in Streamlit Community Cloud Secrets. Choose a function-calling model currently available to the owner's account. No model name, free tier or quota is assumed. Confirm provider settings and run the acceptance checks before describing the live agent as verified. Never paste a key into chat or commit a filled Secrets file.
+
+Prompts and synthetic tool outputs go to Gemini. Conversation history stays in the Streamlit session's server memory and can be cleared. The app writes no conversation log to disk. Hosting and model providers may retain their own service logs under their policies. Users should keep personal/client information out of prompts.
+
+## Deployment
+
+Use a separate repository containing ONLY the reviewed source listed in DEPLOYMENT_MANIFEST.json. Entry point: app.py. Public app title: Conference Attendance Pilot. This local package is not a published repository. Review its exact contents before an upload. Never copy the surrounding project folder into it.
+
+## Verification
+
+```sh
+python -m unittest discover -s tests -v
+```
+
+Automated tests use mocked Gemini responses and do not prove live access. Live acceptance: Rome/Berlin comparison, Barcelona/Lima evidence, Atlantis missing evidence, profit refusal, changed travel rate, guardrails on/off, trace download, failure states, fresh-browser and phone/QR checks.

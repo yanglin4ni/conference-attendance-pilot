@@ -1,0 +1,57 @@
+{
+  "package": "Conference Attendance Pilot",
+  "data": "8 synthetic fixtures only; no client files or derived evaluation results",
+  "not_deployed": true,
+  "files": [
+    {
+      "path": "app.py",
+      "bytes": 9648,
+      "sha256": "230ff509382931991e0bcaa46acf8fa53408c1d79a6aaef32ea87189af00c42e"
+    },
+    {
+      "path": "agent.py",
+      "bytes": 6597,
+      "sha256": "02c51ca30f38dd8e84a410a997cf0ae9b2338b5e578966c8da9722ca6be42727"
+    },
+    {
+      "path": "tools.py",
+      "bytes": 9115,
+      "sha256": "d6d18efbdbce5444bab698f2c6a051bd040a1039b05cbbaa41f4380cca25e824"
+    },
+    {
+      "path": "requirements.txt",
+      "bytes": 37,
+      "sha256": "b50b51e28eeb1b18035e01513df68ef24a071b7d47e5bef6caa66cd33be950bc"
+    },
+    {
+      "path": ".gitignore",
+      "bytes": 65,
+      "sha256": "52499b1cd61da72c4ad1d7795f799f874153127b7374e6ef261a8469da608a2a"
+    },
+    {
+      "path": ".streamlit/config.toml",
+      "bytes": 202,
+      "sha256": "943aff8ba37c2d091589c5026d0a8de791634d963ea51b115ab218b2f9910f7a"
+    },
+    {
+      "path": "tests/test_app.py",
+      "bytes": 4097,
+      "sha256": "a31147db6ca5499bbd8b9132cadd1a6f90dcdd4a51cebc208ffa819086f0fae3"
+    },
+    {
+      "path": "skill/skill.md",
+      "bytes": 1150,
+      "sha256": "a2eb461c8ca4dc83a99a2489188434ced7ad4e1c92aa74799c68c0f16ece359d"
+    },
+    {
+      "path": "README.md",
+      "bytes": 1972,
+      "sha256": "a6f88c0e60acc086460d7a49e8486a24c042297b1f77b3611b822b3e966b6634"
+    },
+    {
+      "path": "DEPLOYMENT_CHECKLIST.md",
+      "bytes": 857,
+      "sha256": "e840840a3c87066fc31d5321897f71fe0cca25a4e73c8410c69dcdf0d8cfae6a"
+    }
+  ]
+}
