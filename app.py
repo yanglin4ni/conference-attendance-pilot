@@ -68,6 +68,25 @@ a.metric("Synthetic congresses", len(ROWS))
 b.metric("Documented tools", len(FUNCTIONS))
 c.metric("Supported travel locations", len(COORDINATES))
 
+def render_comparison(result):
+    """Keep units separate and withheld values absent, with no predictive ranking."""
+    import pandas as pd
+    rows = result["rows"]
+    for title, section, field in [
+        ("Synthetic attendance baseline · registrations", "attendance", "estimate"),
+        ("Travel scenario · USD", "travel", "scenario_cost_usd"),
+    ]:
+        values = [{"City": row["city"], title: row[section][field]} for row in rows]
+        available = [row for row in values if row[title] is not None]
+        if len(available) >= 2:
+            st.caption(title)
+            st.bar_chart(pd.DataFrame(available).set_index("City"), sort=False)
+        missing = [row["City"] for row in values if row[title] is None]
+        if missing:
+            st.caption(f"{title}: unavailable / withheld — {', '.join(missing)}")
+    st.caption("Synthetic demonstration only · travel assumptions, not live fares · no validated city ranking.")
+
+
 if mode == "Live agent":
     st.subheader("Ask the planning agent")
     st.caption("Gemini chooses and calls the Python tools. Expand the execution trace to inspect the evidence.")
@@ -101,8 +120,9 @@ if mode == "Live agent":
             try:
                 with st.spinner("Agent is checking the tools…"):
                     result = run_agent(
-                        prompt+f"\n\nApplication travel scenario is {rate:.2f} USD/km unless my request specifies another rate.",
+                        prompt,
                         api_key, model, st.session_state.get("history"), guardrails, observe,
+                        default_travel_rate=rate,
                     )
                 st.session_state.history = result["history"]
                 st.session_state.turns.append({"request": prompt, "answer": result["answer"],
@@ -118,6 +138,10 @@ if mode == "Live agent":
             st.write(turn["request"])
         with st.chat_message("assistant"):
             st.markdown(turn["answer"])
+            # Render only actual compare_cities outputs, never model-generated numbers.
+            for event in turn["events"]:
+                if event["tool"] == "compare_cities" and "rows" in event["result"]:
+                    render_comparison(event["result"])
             st.caption(f"Gemini · {turn['model']} · synthetic data · guardrails {'on' if turn['guardrails'] else 'off'}")
             with st.expander(f"Execution trace · {len(turn['events'])} tool calls"):
                 for event in turn["events"]:
@@ -148,6 +172,7 @@ else:
                  "Travel scenario (USD)": row["travel"]["scenario_cost_usd"],
                  "Status": row["attendance"]["status"]} for row in result["rows"]]
         st.dataframe(rows, hide_index=True, width="stretch")
+        render_comparison(result)
         st.info("An unseen host has no supported attendance estimate with guardrails on. The synthetic averages have no validated forecast error.")
         with st.expander("Actual compare_cities output", expanded=True):
             st.json(result)

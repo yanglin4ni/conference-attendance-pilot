@@ -27,14 +27,28 @@ class AgentError(Exception):
     """A safe, user-displayable agent error."""
 
 
-def call_gemini(api_key, model, contents):
+def call_gemini(api_key, model, contents, *, current_request_index=None, default_travel_rate=0.10):
+    if current_request_index is None:
+        current_request_index = next((i for i in range(len(contents)-1, -1, -1)
+                                      if contents[i].get("role") == "user" and
+                                      any("text" in part for part in contents[i].get("parts", []))), 0)
+    turn_policy = (
+        f"\nCURRENT TURN: the user's original request is contents[{current_request_index}] (zero-based). "
+        "Choose the response language only from that request. Its explicit requested output language "
+        "takes priority; otherwise use its main prose language. Ignore previous turns' languages, "
+        "tool output language, city names and code identifiers when choosing. Do not add unsolicited "
+        "translations. Translate tool explanations/refusals without changing their meaning. "
+        f"Default travel rate for this turn is {default_travel_rate:.2f} USD/km unless this request specifies another rate. "
+        "For numeric city comparisons call compare_cities; the application automatically renders "
+        "separate attendance and travel charts from its actual output. Never invent chart values."
+    )
     if not re.fullmatch(r"gemini-[a-zA-Z0-9.\-]+", model):
         raise AgentError("The configured model name is invalid.")
     try:
         response = requests.post(
             f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
             headers={"x-goog-api-key": api_key},
-            json={"systemInstruction": {"parts": [{"text": SYSTEM}]},
+            json={"systemInstruction": {"parts": [{"text": SYSTEM + turn_policy}]},
                   "contents": contents, "tools": [{"functionDeclarations": declarations()}],
                   "generationConfig": {"temperature": 0.1, "maxOutputTokens": 1400}},
             timeout=(5, 20),
@@ -79,7 +93,7 @@ def execute_tool(name, arguments, guardrails):
         return {"error": "Tool execution failed. No result is available."}
 
 
-def run_agent(prompt, api_key, model, history=None, guardrails=True, on_event=None, request_fn=call_gemini):
+def run_agent(prompt, api_key, model, history=None, guardrails=True, on_event=None, request_fn=call_gemini, *, default_travel_rate=0.10):
     if not isinstance(prompt, str) or not prompt.strip() or len(prompt) > 1000:
         raise AgentError("Enter a request between 1 and 1000 characters.")
     if not model or not re.fullmatch(r"gemini-[a-zA-Z0-9.\-]+", model):
@@ -88,6 +102,7 @@ def run_agent(prompt, api_key, model, history=None, guardrails=True, on_event=No
         raise AgentError("The owner needs to configure GEMINI_API_KEY before the live agent can run.")
     # Commit new history only after a complete turn. Preserve original model parts,
     # including provider-generated thought signatures, across tool-response turns.
+    current_request_index = len(history or [])
     contents = list(history or []) + [{"role": "user", "parts": [{"text": prompt}]}]
     events = []
     started = time.monotonic()
@@ -95,7 +110,8 @@ def run_agent(prompt, api_key, model, history=None, guardrails=True, on_event=No
     for _ in range(6):
         if time.monotonic()-started > 65:
             raise AgentError("This turn reached its time limit. Please try a shorter request.")
-        content = request_fn(api_key, model, contents)
+        content = request_fn(api_key, model, contents, current_request_index=current_request_index,
+                             default_travel_rate=default_travel_rate)
         parts = content.get("parts", [])
         calls = [part["functionCall"] for part in parts if "functionCall" in part]
         contents.append(content)
