@@ -10,8 +10,8 @@
     },
     {
       "path": "agent.py",
-      "bytes": 8017,
-      "sha256": "fdf4824a9569d70448c56a8738912ef56b3fcf79719438fdf328bf50a1479577"
+      "bytes": 8391,
+      "sha256": "311cda0429102f73c369fc3abc1bc594e552f8b91e59a36543a0c15ef789b020"
     },
     {
       "path": "tools.py",
@@ -20,8 +20,8 @@
     },
     {
       "path": "requirements.txt",
-      "bytes": 37,
-      "sha256": "b50b51e28eeb1b18035e01513df68ef24a071b7d47e5bef6caa66cd33be950bc"
+      "bytes": 54,
+      "sha256": "0a5fe5c0a5bb2045a21032aa1e66d0a2009f179ef62a998f50577024fd13ecb1"
     },
     {
       "path": ".gitignore",
@@ -35,8 +35,8 @@
     },
     {
       "path": "tests/test_app.py",
-      "bytes": 6606,
-      "sha256": "c8493f15e3f26982c5de8476e3068e51d41374b2e4feed94a39551e9705d4b87"
+      "bytes": 6657,
+      "sha256": "2e583102ae6b1d135208f59ab1f7cb8b5cb7c1c0f2546b90f879776a7934cd88"
     },
     {
       "path": "skill/skill.md",

@@ -70,6 +70,7 @@ class AgentTests(unittest.TestCase):
         policy = post.call_args.kwargs["json"]["systemInstruction"]["parts"][0]["text"]
         self.assertIn("contents[0]", policy)
         self.assertIn("explicit requested output language", policy)
+        self.assertIn("ISO 639-1 code en", policy)
 
     def test_missing_key(self):
         with self.assertRaises(AgentError):

@@ -6,6 +6,7 @@ import re
 import time
 
 import requests
+import langid
 
 from tools import FUNCTIONS, declarations
 
@@ -32,9 +33,13 @@ def call_gemini(api_key, model, contents, *, current_request_index=None, default
         current_request_index = next((i for i in range(len(contents)-1, -1, -1)
                                       if contents[i].get("role") == "user" and
                                       any("text" in part for part in contents[i].get("parts", []))), 0)
+    current_text = " ".join(part.get("text", "") for part in
+                            (contents[current_request_index].get("parts", []) if contents else []))
+    language_code = langid.classify(current_text)[0] if current_text.strip() else "en"
     turn_policy = (
         f"\nCURRENT TURN: the user's original request is contents[{current_request_index}] (zero-based). "
-        "Choose the response language only from that request. Its explicit requested output language "
+        f"The current request language is ISO 639-1 code {language_code}. Respond in that language, "
+        "even if the conversation previously used a different language. Its explicit requested output language "
         "takes priority; otherwise use its main prose language. Ignore previous turns' languages, "
         "tool output language, city names and code identifiers when choosing. Do not add unsolicited "
         "translations. Translate tool explanations/refusals without changing their meaning. "
