@@ -299,7 +299,7 @@ def render_map(events):
                   get_text="name", get_size=12, get_color=[35, 35, 41], get_pixel_offset=[0, -16]),
     ]
     st.pydeck_chart(pdk.Deck(layers=layers, map_provider="carto", map_style="light", height=380,
-                             initial_view_state=pdk.ViewState(latitude=22, longitude=-35, zoom=0.75),
+                             initial_view_state=pdk.ViewState(latitude=15, longitude=-40, zoom=0.15),
                              tooltip={"text": "{name}\n{kind}"}))
     st.caption(f"🗺️ {len(looked)} cities checked · {len(arcs)} hub routes priced · faint = not yet checked")
 
