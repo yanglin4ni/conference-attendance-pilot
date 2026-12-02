@@ -9,6 +9,23 @@ import pandas as pd
 import pydeck as pdk
 import streamlit as st
 
+import importlib
+
+import agent as _agent_module
+import tools as _tools_module
+
+# Streamlit Cloud can keep stale copies of these modules after a git push.
+# Reload a module only when its file changed since it was loaded.
+for _module in (_tools_module, _agent_module):
+    _mtime = os.path.getmtime(_module.__file__)
+    if getattr(_module, "_loaded_mtime", _mtime) != _mtime or not hasattr(_module, "_loaded_mtime"):
+        if hasattr(_module, "_loaded_mtime"):
+            importlib.reload(_module)
+        _module._loaded_mtime = _mtime
+if not hasattr(_agent_module, "MAX_TOOL_CALLS"):  # module predates this version
+    importlib.reload(_tools_module)
+    importlib.reload(_agent_module)
+
 from agent import MAX_TOOL_CALLS, AgentError, run_agent
 from tools import CANDIDATE_CITIES, COORDINATES, FUNCTIONS, HUBS, answer_decision_question, \
     city_name, compare_cities, get_model_forecast, load_congresses
